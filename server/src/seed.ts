@@ -13,18 +13,25 @@ const users = [
 ];
 
 const insertUser = db.prepare("INSERT INTO users (name, email) VALUES (?, ?)");
-for (const u of users) insertUser.run(u.name, u.email);
+const userIds: Record<string, number> = {};
+for (const u of users) {
+  const result = insertUser.run(u.name, u.email);
+  userIds[u.name] = Number(result.lastInsertRowid);
+}
 
 const tasks = [
-  { title: "Set up CI pipeline", status: "open" },
-  { title: "Write onboarding docs", status: "done" },
-  { title: "Fix flaky login test", status: "open" },
-  { title: "Review Q3 roadmap", status: "open" },
-  { title: "Upgrade Node to LTS", status: "done" },
-  { title: "Plan team offsite", status: "open" },
+  { title: "Set up CI pipeline", status: "open", assignee: "Ada Obi" },
+  { title: "Write onboarding docs", status: "done", assignee: "Bayo Tunde" },
+  { title: "Fix flaky login test", status: "open", assignee: "Ada Obi" },
+  { title: "Review Q3 roadmap", status: "open", assignee: null },
+  { title: "Upgrade Node to LTS", status: "done", assignee: "Daniel Park" },
+  { title: "Plan team offsite", status: "open", assignee: "Chioma Eze" },
 ];
 
-const insertTask = db.prepare("INSERT INTO tasks (title, status) VALUES (?, ?)");
-for (const t of tasks) insertTask.run(t.title, t.status);
+const insertTask = db.prepare("INSERT INTO tasks (title, status, assignee_id) VALUES (?, ?, ?)");
+for (const t of tasks) {
+  const assignee_id = t.assignee ? userIds[t.assignee] : null;
+  insertTask.run(t.title, t.status, assignee_id);
+}
 
 console.log(`Seeded ${users.length} users and ${tasks.length} tasks.`);
