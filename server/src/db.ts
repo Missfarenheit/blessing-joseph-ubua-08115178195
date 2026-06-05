@@ -8,7 +8,7 @@ const dbPath = path.join(__dirname, "..", "data.db");
 export const db = new Database(dbPath);
 db.pragma("journal_mode = WAL");
 
-// Schema. Note: tasks have no owner yet.
+// Schema.
 db.exec(`
   CREATE TABLE IF NOT EXISTS users (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -20,9 +20,17 @@ db.exec(`
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     title TEXT NOT NULL,
     status TEXT NOT NULL DEFAULT 'open',
-    created_at TEXT NOT NULL DEFAULT (datetime('now'))
+    created_at TEXT NOT NULL DEFAULT (datetime('now')),
+    assignee_id INTEGER REFERENCES users(id)
   );
 `);
+
+// Add assignee_id to existing databases that predate this column.
+try {
+  db.exec(`ALTER TABLE tasks ADD COLUMN assignee_id INTEGER REFERENCES users(id)`);
+} catch {
+  // Column already exists - nothing to do.
+}
 
 export interface User {
   id: number;
@@ -35,4 +43,5 @@ export interface Task {
   title: string;
   status: "open" | "done";
   created_at: string;
+  assignee_id: number | null;
 }
