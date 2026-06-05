@@ -1,23 +1,34 @@
 import { useCallback, useEffect, useState } from "react";
-import { fetchTasks, setTaskStatus, type Task } from "./api.js";
+import { fetchTasks, fetchUsers, setTaskStatus, updateTaskAssignee, type Task, type User } from "./api.js";
 import { TaskList } from "./components/TaskList.js";
 import { NewTaskForm } from "./components/NewTaskForm.js";
 
 export function App() {
   const [tasks, setTasks] = useState<Task[]>([]);
+  const [users, setUsers] = useState<User[]>([]);
   const [status, setStatus] = useState("");
   const [search, setSearch] = useState("");
+  const [assigneeFilter, setAssigneeFilter] = useState("");
 
   const load = useCallback(() => {
-    fetchTasks({ status, search }).then(setTasks);
-  }, [status, search]);
+    fetchTasks({ status, search, assignee_id: assigneeFilter }).then(setTasks);
+  }, [status, search, assigneeFilter]);
 
   useEffect(() => {
     load();
   }, [load]);
 
+  useEffect(() => {
+    fetchUsers().then(setUsers);
+  }, []);
+
   async function handleToggle(task: Task) {
     await setTaskStatus(task.id, task.status === "done" ? "open" : "done");
+    load();
+  }
+
+  async function handleAssign(taskId: number, newAssigneeId: number | null) {
+    await updateTaskAssignee(taskId, newAssigneeId);
     load();
   }
 
@@ -39,9 +50,16 @@ export function App() {
           <option value="open">Open</option>
           <option value="done">Done</option>
         </select>
+        <select value={assigneeFilter} onChange={(e) => setAssigneeFilter(e.target.value)} style={{ padding: 8 }}>
+          <option value="">All assignees</option>
+          <option value="unassigned">Unassigned</option>
+          {users.map((user) => (
+            <option key={user.id} value={user.id}>{user.name}</option>
+          ))}
+        </select>
       </div>
 
-      <TaskList tasks={tasks} onToggle={handleToggle} />
+      <TaskList tasks={tasks} onToggle={handleToggle} users={users} onAssign={handleAssign} />
     </div>
   );
 }
